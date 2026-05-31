@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>OOP 다형성 시뮬레이터</title>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <style>
+        .active-turn { border-color: #ef4444; box-shadow: 0 10px 15px -3px rgba(239, 68, 68, 0.3); }
+    </style>
+</head>
+<body class="bg-gray-100 min-h-screen flex flex-col items-center py-10 px-4">
+
+    <div class="max-w-3xl w-full bg-white rounded-xl shadow-2xl overflow-hidden">
+        
+        <div class="bg-slate-800 text-white p-5 text-center">
+            <h1 class="text-2xl font-bold mb-2">OOP 다형성(Polymorphism) 시뮬레이터</h1>
+            <p class="text-xs md:text-sm text-slate-300">
+                [Base] Pokemon 클래스 ➔ [Derived] Pikachu, Eevee 클래스<br>
+                같은 attack() 메서드지만, 자식 클래스에서 오버라이딩(Overriding)되어 명중률과 반동 피해 로직이 다르게 작동합니다.
+            </p>
+        </div>
+
+        <div class="p-6 bg-green-50 flex flex-row justify-between items-center relative h-72 border-b-4 border-green-200">
+            
+            <div id="pikachu-card" class="w-[45%] bg-white p-4 rounded-xl border-2 border-gray-200 text-center transition-all">
+                <h2 class="text-xl font-bold text-gray-800">⚡ 피카츄</h2>
+                <div class="w-full bg-gray-200 h-3 rounded-full mt-3 overflow-hidden border">
+                    <div id="pikachu-hp-bar" class="bg-yellow-400 h-full transition-all duration-300" style="width: 100%;"></div>
+                </div>
+                <p id="pikachu-hp-text" class="text-sm font-bold mt-1 text-gray-600">200 / 200 HP</p>
+                <div id="pikachu-actions" class="mt-4 flex flex-col gap-2 hidden">
+                    <button onclick="game.handleAttack('백만볼트')" class="bg-yellow-400 hover:bg-yellow-500 text-gray-900 font-bold py-1.5 px-2 rounded text-xs shadow transition-transform active:scale-95 cursor-pointer">백만볼트 (데미지60/명중80%)</button>
+                    <button onclick="game.handleAttack('아이언테일')" class="bg-gray-400 hover:bg-gray-500 text-white font-bold py-1.5 px-2 rounded text-xs shadow transition-transform active:scale-95 cursor-pointer">아이언테일 (데미지50/명중90%)</button>
+                </div>
+            </div>
+
+            <div class="text-2xl font-black text-red-500 italic z-10">VS</div>
+
+            <div id="eevee-card" class="w-[45%] bg-white p-4 rounded-xl border-2 border-gray-200 text-center transition-all">
+                <h2 class="text-xl font-bold text-gray-800">🦊 이브이</h2>
+                <div class="w-full bg-gray-200 h-3 rounded-full mt-3 overflow-hidden border">
+                    <div id="eevee-hp-bar" class="bg-orange-400 h-full transition-all duration-300" style="width: 100%;"></div>
+                </div>
+                <p id="eevee-hp-text" class="text-sm font-bold mt-1 text-gray-600">200 / 200 HP</p>
+                <div id="eevee-actions" class="mt-4 flex flex-col gap-2 hidden">
+                    <button onclick="game.handleAttack('신속')" class="bg-blue-400 hover:bg-blue-500 text-white font-bold py-1.5 px-2 rounded text-xs shadow transition-transform active:scale-95 cursor-pointer">신속 (데미지50/필중)</button>
+                    <button onclick="game.handleAttack('이판사판 태클')" class="bg-red-500 hover:bg-red-600 text-white font-bold py-1.5 px-2 rounded text-xs shadow transition-transform active:scale-95 cursor-pointer">이판사판 (데미지100/반동20)</button>
+                </div>
+            </div>
+
+        </div>
+
+        <div id="log-panel" class="bg-gray-900 p-4 h-44 overflow-y-auto text-green-400 font-mono text-xs md:text-sm flex flex-col gap-1">
+            <div>&gt; 배틀 시뮬레이터가 시작되었습니다.</div>
+        </div>
+
+        <div id="reset-area" class="bg-gray-100 p-3 text-center hidden">
+            <button onclick="game.reset()" class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-2 px-6 rounded-full shadow-md transition-transform hover:scale-105 cursor-pointer">전투 다시 시작</button>
+        </div>
+
+    </div>
+
+    <script>
+        // 1. 부모 클래스 (Base Class)
+        class Pokemon {
+            constructor(name, hp) {
+                this.name = name;
+                this.hp = hp;
+                this.maxHp = hp;
+            }
+            attack(moveName) {
+                return { log: "기본 공격 실행", damage: 0, recoil: 0 };
+            }
+        }
+
+        // 2. 자식 클래스 1: 피카츄 (오버라이딩)
+        class Pikachu extends Pokemon {
+            constructor() { super('피카츄', 200); }
+            attack(moveName) {
+                const hit = (prob) => Math.random() <= prob;
+                if (moveName === '백만볼트') {
+                    return hit(0.8) ? { log: '⚡ 피카츄의 백만볼트가 명중했다! (-60 HP)', damage: 60, recoil: 0 } 
+                                    : { log: '⚡ 피카츄의 백만볼트는 빗나갔다...', damage: 0, recoil: 0 };
+                } else if (moveName === '아이언테일') {
+                    return hit(0.9) ? { log: '⚡ 피카츄의 아이언테일이 명중했다! (-50 HP)', damage: 50, recoil: 0 } 
+                                    : { log: '⚡ 피카츄의 아이언테일은 빗나갔다...', damage: 0, recoil: 0 };
+                }
+            }
+        }
+
+        // 3. 자식 클래스 2: 이브이 (오버라이딩 + 반동 다형성 핵심)
+        class Eevee extends Pokemon {
+            constructor() { super('이브이', 200); }
+            attack(moveName) {
+                const hit = (prob) => Math.random() <= prob;
+                if (moveName === '신속') {
+                    return { log: '🦊 이브이의 신속 공격! 무조건 명중한다! (-50 HP)', damage: 50, recoil: 0 };
+                } else if (moveName === '이판사판 태클') {
+                    // ⭐ 다형성 핵심: 이브이의 이판사판 태클은 상대에게 큰 피해를 주지만 자신도 반동(recoil)을 입음
+                    return hit(0.9) ? { log: '🦊 이브이의 이판사판 태클 명중! 엄청난 타격! (-100 HP) [반동 피해 -20 HP]', damage: 100, recoil: 20 } 
+                                    : { log: '🦊 이브이의 이판사판 태클은 빗나갔다...', damage: 0, recoil: 0 };
+                }
+            }
+        }
+
+        // 게임 매니저 클래스
+        class BattleGame {
+            constructor() {
+                this.reset();
+            }
+
+            reset() {
+                this.pika = new Pikachu();
+                this.eevee = new Eevee();
+                this.turn = Math.random() < 0.5 ? 'Pikachu' : 'Eevee';
+                this.isEnded = false;
+
+                document.getElementById('reset-area').classList.add('hidden');
+                this.clearLogs();
+                this.addLog("배틀이 새로 시작되었습니다!");
+                this.updateUI();
+            }
+
+            addLog(msg) {
+                const panel = document.getElementById('log-panel');
+                panel.innerHTML += `<div>&gt; ${msg}</div>`;
+                panel.scrollTop = panel.scrollHeight;
+            }
+
+            clearLogs() {
+                document.getElementById('log-panel').innerHTML = '';
+            }
+
+            updateUI() {
+                // HP Bar 및 텍스트 업데이트
+                document.getElementById('pikachu-hp-bar').style.width = `${(this.pika.hp / this.pika.maxHp) * 100}%`;
+                document.getElementById('pikachu-hp-text').innerText = `${this.pika.hp} / 200 HP`;
+
+                document.getElementById('eevee-hp-bar').style.width = `${(this.eevee.hp / this.eevee.maxHp) * 100}%`;
+                document.getElementById('eevee-hp-text').innerText = `${this.eevee.hp} / 200 HP`;
+
+                // 게임 오버 상태 체크
+                if (this.isEnded) {
+                    document.getElementById('pikachu-actions').classList.add('hidden');
+                    document.getElementById('eevee-actions').classList.add('hidden');
+                    document.getElementById('pikachu-card').classList.remove('active-turn');
+                    document.getElementById('eevee-card').classList.remove('active-turn');
+                    document.getElementById('reset-area').classList.remove('hidden');
+                    return;
+                }
+
+                // 턴 표시 가시화
+                if (this.turn === 'Pikachu') {
+                    document.getElementById('pikachu-card').classList.add('active-turn');
+                    document.getElementById('eevee-card').classList.remove('active-turn');
+                    document.getElementById('pikachu-actions').classList.remove('hidden');
+                    document.getElementById('eevee-actions').classList.add('hidden');
+                } else {
+                    document.getElementById('eevee-card').classList.add('active-turn');
+                    document.getElementById('pikachu-card').classList.remove('active-turn');
+                    document.getElementById('eevee-actions').classList.remove('hidden');
+                    document.getElementById('pikachu-actions').classList.add('hidden');
+                }
+            }
+
+            handleAttack(moveName) {
+                if (this.isEnded) return;
+
+                let res;
+                if (this.turn === 'Pikachu') {
+                    res = this.pika.attack(moveName);
+                    this.addLog(res.log);
+                    this.eevee.hp = Math.max(0, this.eevee.hp - res.damage);
+
+                    if (this.eevee.hp <= 0) {
+                        this.addLog("🦊 이브이가 쓰러졌다! ⚡ 피카츄의 승리!");
+                        this.isEnded = true;
+                    } else {
+                        this.turn = 'Eevee';
+                    }
+                } else {
+                    res = this.eevee.attack(moveName);
+                    this.addLog(res.log);
+                    this.pika.hp = Math.max(0, this.pika.hp - res.damage);
+                    
+                    if (res.recoil > 0) {
+                        this.eevee.hp = Math.max(0, this.eevee.hp - res.recoil);
+                    }
+
+                    if (this.pika.hp <= 0) {
+                        this.addLog("⚡ 피카츄가 쓰러졌다! 🦊 이브이의 승리!");
+                        this.isEnded = true;
+                    } else if (this.eevee.hp <= 0) {
+                        this.addLog("🦊 이브이가 반동 피해로 자멸했다! ⚡ 피카츄의 승리!");
+                        this.isEnded = true;
+                    } else {
+                        this.turn = 'Pikachu';
+                    }
+                }
+                this.updateUI();
+            }
+        }
+
+        // 게임 구동
+        const game = new BattleGame();
+    </script>
+</body>
+</html>
